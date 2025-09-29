@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text-Analyse-Tool</title>
+    <!-- Einbindung von Tailwind CSS für das Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* Eigene Stile für eine bessere Darstellung und Lesbarkeit */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .stat-card {
+            @apply bg-white p-6 rounded-xl shadow-lg border border-gray-200;
+        }
+        .stat-title {
+            @apply text-xl font-bold text-gray-800 mb-4 pb-2 border-b border-gray-200;
+        }
+        .scrollable-content {
+            @apply max-h-72 overflow-y-auto p-3 border rounded-lg bg-gray-50;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans text-gray-900 p-4 sm:p-6 md:p-8">
+    <div class="max-w-5xl mx-auto">
+        <!-- Überschrift der Seite -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-indigo-700">Text-Analyse-Tool</h1>
+            <p class="mt-2 text-lg text-gray-600">Analysiere deine Texte im Handumdrehen.</p>
+        </header>
+        
+        <!-- Eingabebereich für den Text -->
+        <main>
+            <div class="mb-8">
+                <label for="text-input" class="block text-lg font-medium text-gray-700 mb-2">Gib hier deinen Text ein:</label>
+                <textarea id="text-input" rows="12" class="w-full p-4 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-shadow duration-200" placeholder="Kopiere deinen Text hier hinein und klicke dann auf 'Analysieren'..."></textarea>
+            </div>
+
+            <!-- Button zum Starten der Analyse -->
+            <div class="text-center mb-12">
+                <button id="analyze-button" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all duration-300 transform hover:scale-105 shadow-lg">
+                    Text analysieren
+                </button>
+            </div>
+
+            <!-- Container für die Ergebnisse -->
+            <div id="results-container" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Die Ergebnisse werden hier von JavaScript eingefügt -->
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const textInput = document.getElementById('text-input');
+        const analyzeButton = document.getElementById('analyze-button');
+        const resultsContainer = document.getElementById('results-container');
+
+        // Event-Listener für den Klick auf den Analyse-Button
+        analyzeButton.addEventListener('click', () => {
+            const text = textInput.value;
+            // Prüfung, ob überhaupt Text eingegeben wurde
+            if (!text.trim()) {
+                resultsContainer.innerHTML = `<p class="text-center text-red-500 col-span-full font-semibold">Bitte gib zuerst einen Text in das Textfeld ein.</p>`;
+                return;
+            }
+
+            // --- Schritt 1: Textvorverarbeitung ---
+            // Text in Kleinbuchstaben umwandeln, Satzzeichen durch Leerzeichen ersetzen und mehrfache Leerzeichen entfernen
+            const cleanedText = text
+                .toLowerCase()
+                .replace(/[.,;:"()?!]/g, ' ') // Satzzeichen werden durch Leerzeichen ersetzt, um Worttrennungen zu erhalten
+                .replace(/\s+/g, ' ');      // Mehrfache Leerzeichen zu einem einzigen zusammenfassen
+            
+            // Text in ein Array von Wörtern aufteilen und leere Einträge herausfiltern
+            const words = cleanedText.trim().split(' ').filter(word => word.length > 0);
+
+            // --- Schritt 2: Berechnungen ---
+            // Gesamtzahl der Wörter
+            const totalWords = words.length;
+
+            // Gesamtzahl der verschiedenen Wörter
+            const uniqueWordCount = new Set(words).size;
+
+            // Wörter alphabetisch sortieren
+            const sortedWords = [...words].sort((a, b) => a.localeCompare(b, 'de'));
+
+            // Häufigkeit jedes einzelnen Wortes zählen
+            const wordFrequencies = words.reduce((freq, word) => {
+                freq[word] = (freq[word] || 0) + 1;
+                return freq;
+            }, {});
+
+            // Anzahl der Wörter pro Anfangsbuchstabe zählen
+            const letterCounts = words.reduce((counts, word) => {
+                if (word.length > 0) {
+                    const firstLetter = word[0];
+                    counts[firstLetter] = (counts[firstLetter] || 0) + 1;
+                }
+                return counts;
+            }, {});
+
+            // --- Schritt 3: Ergebnisse anzeigen ---
+            renderResults({
+                totalWords,
+                uniqueWordCount,
+                sortedWords,
+                wordFrequencies,
+                letterCounts
+            });
+        });
+
+        // Funktion, um die berechneten Daten im HTML darzustellen
+        function renderResults(data) {
+            resultsContainer.innerHTML = ''; // Vorherige Ergebnisse löschen
+
+            // Karte für allgemeine Statistiken (Gesamtwortzahl)
+            let statsHTML = `
+                <div class="stat-card lg:col-span-2">
+                    <h2 class="stat-title">Allgemeine Statistik</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2">
+                        <p class="text-lg"><strong>Gesamtzahl der Wörter:</strong> <span class="text-indigo-600 font-bold text-xl">${data.totalWords}</span></p>
+                        <p class="text-lg"><strong>Anzahl verschiedener Wörter:</strong> <span class="text-indigo-600 font-bold text-xl">${data.uniqueWordCount}</span></p>
+                    </div>
+                </div>
+            `;
+
+            // Karte für alphabetisch sortierte Wörter
+            statsHTML += `
+                <div class="stat-card">
+                    <h2 class="stat-title">Alphabetisch sortierte Wörter</h2>
+                    <div class="scrollable-content text-gray-700">
+                        ${data.sortedWords.join(', ')}
+                    </div>
+                </div>
+            `;
+            
+            // Karte für die Wortanzahl pro Anfangsbuchstabe
+            let letterCountsHTML = `
+                <div class="stat-card">
+                    <h2 class="stat-title">Wörter pro Anfangsbuchstabe</h2>
+                    <div class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-3 text-center">`;
+            // Buchstaben sortieren für eine alphabetische Anzeige
+            Object.keys(data.letterCounts).sort().forEach(letter => {
+                letterCountsHTML += `
+                    <div class="p-2 bg-indigo-50 rounded-lg shadow-sm">
+                        <div class="text-xl font-bold text-indigo-700">${letter.toUpperCase()}</div>
+                        <div class="text-sm text-gray-600">${data.letterCounts[letter]}</div>
+                    </div>`;
+            });
+            letterCountsHTML += `</div></div>`;
+            statsHTML += letterCountsHTML;
+
+            // Karte für die Häufigkeit jedes Wortes
+            statsHTML += `
+                <div class="stat-card lg:col-span-2">
+                    <h2 class="stat-title">Häufigkeit jedes Wortes</h2>
+                    <div class="scrollable-content">
+                        <table class="w-full text-left">
+                            <thead class="sticky top-0 bg-gray-100">
+                                <tr>
+                                    <th class="p-2 font-semibold">Wort</th>
+                                    <th class="p-2 font-semibold">Anzahl</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+            // Die Wortliste nach Häufigkeit (absteigend) sortieren für eine bessere Übersicht
+            const sortedFrequencies = Object.entries(data.wordFrequencies).sort(([, a], [, b]) => b - a);
+            sortedFrequencies.forEach(([word, count]) => {
+                statsHTML += `<tr><td class="p-2 border-t border-gray-200">${word}</td><td class="p-2 border-t border-gray-200">${count}</td></tr>`;
+            });
+            statsHTML += `</tbody></table></div></div>`;
+
+
+            resultsContainer.innerHTML = statsHTML;
+        }
+    </script>
+</body>
+</html>
+
+
+
